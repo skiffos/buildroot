@@ -13,9 +13,11 @@ choice
 	  If you use Buildroot to build a kernel, then you can use
 	  the sources from that kernel as source for the headers.
 
-	  If you choose a custom version of the kernel headers, or
-	  choose to use the same sources as the kernel, you'll have to
-	  select (below) the series of that kernel, so that Buildroot
+	  If you choose to use the same sources as the kernel, Buildroot
+	  derives the series of the headers from the version of that
+	  kernel's source. If you choose a custom version of the kernel
+	  headers, or the kernel's version is not known yet, you'll have
+	  to select (below) the series of that kernel, so that Buildroot
 	  can show or hide packages that have strong requirements on the
 	  kernel headers.
 
@@ -115,10 +117,21 @@ config BR2_KERNEL_HEADERS_CUSTOM_REPO_VERSION
 
 endif
 
+# Selects the series of BR2_LINUX_KERNEL_SOURCE_VERSION when the headers come
+# from the kernel. Generated from the BR2_TOOLCHAIN_HEADERS_AT_LEAST_X_Y
+# symbols by support/scripts/kernel-headers-series.
+source "$BR2_BASE_DIR/.br2-kernel-headers-series.in"
+
+config BR2_KERNEL_HEADERS_SOURCE_VERSION_KNOWN
+	bool
+	default y if BR2_LINUX_KERNEL_SOURCE_VERSION >= "0" && \
+		BR2_LINUX_KERNEL_SOURCE_VERSION < ":"
+
 choice
 	bool "Custom kernel headers series"
 	default BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_REALLY_OLD
-	depends on !BR2_LINUX_KERNEL_LATEST_SERIES || !BR2_KERNEL_HEADERS_AS_KERNEL
+	depends on !BR2_KERNEL_HEADERS_AS_KERNEL || \
+		   !BR2_KERNEL_HEADERS_SOURCE_VERSION_KNOWN
 	depends on BR2_KERNEL_HEADERS_VERSION || BR2_KERNEL_HEADERS_AS_KERNEL || \
 		   BR2_KERNEL_HEADERS_CUSTOM_TARBALL || BR2_KERNEL_HEADERS_CUSTOM_GIT
 	help

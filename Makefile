@@ -189,6 +189,13 @@ $(if $(BASE_DIR),, $(error output directory "$(O)" does not exist))
 BR2_EXTERNAL_FILE = $(BASE_DIR)/.br2-external.mk
 -include $(BR2_EXTERNAL_FILE)
 $(shell support/scripts/br2-external -d '$(BASE_DIR)' $(BR2_EXTERNAL))
+
+# The kernel headers series is derived from the kernel source version against
+# the series toolchain/Config.in lists, so the fragment is regenerated on every
+# invocation, as the br2-external one is. linux/linux.mk writes the probe file.
+$(shell support/scripts/kernel-headers-series toolchain/Config.in \
+	'$(BASE_DIR)/.br2-kernel-source.mk' \
+	'$(BASE_DIR)/.br2-kernel-headers-series.in')
 BR2_EXTERNAL_ERROR =
 include $(BR2_EXTERNAL_FILE)
 ifneq ($(BR2_EXTERNAL_ERROR),)
