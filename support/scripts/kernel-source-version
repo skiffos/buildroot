@@ -1,0 +1,23 @@
+#!/bin/sh
+#
+# Usage: kernel-source-version <kernel source archive>
+#
+# Prints the version a kernel source archive declares in its top-level
+# Makefile, as VERSION.PATCHLEVEL.SUBLEVEL followed by EXTRAVERSION, such as
+# 7.4.0-rc4. GNU tar detects the compression. The read stops at the first
+# top-level Makefile, which a kernel archive stores before most of its tree,
+# so it does not decompress the whole archive.
+
+set -e
+
+tar -xOf "${1}" --wildcards --no-wildcards-match-slash '*/Makefile' 2>/dev/null |
+	awk '
+		/^VERSION *=/ { v = $3 }
+		/^PATCHLEVEL *=/ { p = $3 }
+		/^SUBLEVEL *=/ { s = $3 }
+		/^EXTRAVERSION *=/ { e = $3; done = 1 }
+		done { exit }
+		END {
+			if (v == "" || p == "") exit 1
+			printf "%s.%s.%s%s\n", v, p, (s == "" ? 0 : s), e
+		}'

@@ -1,21 +1,19 @@
 config BR2_PACKAGE_FREESWITCH
 	bool "freeswitch"
+	depends on !BR2_BINFMT_FLAT # libnatpmp
 	depends on BR2_INSTALL_LIBSTDCPP
-	depends on !BR2_STATIC_LIBS # apr, included in freeswitch source
+	depends on !BR2_STATIC_LIBS # apr (included in freeswitch source), libnatpmp
 	depends on BR2_TOOLCHAIN_HAS_THREADS
 	depends on BR2_USE_MMU # apr, included in freeswitch source
 	depends on BR2_USE_WCHAR # uses wchar_t
 	select BR2_PACKAGE_FFMPEG_SWSCALE if BR2_PACKAGE_FFMPEG
 	select BR2_PACKAGE_LIBCURL
+	select BR2_PACKAGE_LIBMINIUPNPC
+	select BR2_PACKAGE_LIBNATPMP
 	select BR2_PACKAGE_LIBXCRYPT if BR2_TOOLCHAIN_USES_GLIBC
 	select BR2_PACKAGE_JPEG
-	# src/mod/applications/mod_cv/mod_cv.cpp includes
-	# highgui.h, imgproc.hpp & objdetect.hpp
-	select BR2_PACKAGE_OPENCV3_LIB_HIGHGUI if BR2_PACKAGE_OPENCV3
-	select BR2_PACKAGE_OPENCV3_LIB_IMGPROC if BR2_PACKAGE_OPENCV3
-	select BR2_PACKAGE_OPENCV3_LIB_OBJDETECT if BR2_PACKAGE_OPENCV3
 	select BR2_PACKAGE_OPENSSL
-	select BR2_PACKAGE_PCRE
+	select BR2_PACKAGE_PCRE2
 	select BR2_PACKAGE_SOFIA_SIP
 	select BR2_PACKAGE_SPANDSP
 	select BR2_PACKAGE_SPEEX
@@ -33,7 +31,21 @@ config BR2_PACKAGE_FREESWITCH
 
 	  https://www.freeswitch.org
 
+config BR2_PACKAGE_FREESWITCH_OPENCV4
+	bool
+	default y
+	depends on BR2_PACKAGE_OPENCV4
+	depends on !BR2_TOOLCHAIN_USES_UCLIBC # objdetect
+	depends on BR2_PACKAGE_PROTOBUF_ARCH_SUPPORTS # objdetect
+	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_8 # objdetect
+	# src/mod/applications/mod_cv/mod_cv.cpp includes
+	# highgui.h, imgproc.hpp & objdetect.hpp
+	select BR2_PACKAGE_OPENCV4_LIB_HIGHGUI
+	select BR2_PACKAGE_OPENCV4_LIB_IMGPROC
+	select BR2_PACKAGE_OPENCV4_LIB_OBJDETECT
+
 comment "freeswitch needs a toolchain w/ C++, dynamic library, threads, wchar"
+	depends on !BR2_BINFMT_FLAT
 	depends on BR2_USE_MMU
 	depends on !BR2_INSTALL_LIBSTDCPP || BR2_STATIC_LIBS \
 		|| !BR2_TOOLCHAIN_HAS_THREADS || !BR2_USE_WCHAR

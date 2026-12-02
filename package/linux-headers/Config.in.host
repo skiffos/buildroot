@@ -3,7 +3,7 @@ comment "Kernel Header Options"
 choice
 	prompt "Kernel Headers"
 	default BR2_KERNEL_HEADERS_AS_KERNEL if BR2_LINUX_KERNEL
-	default BR2_KERNEL_HEADERS_6_17
+	default BR2_KERNEL_HEADERS_7_3
 	help
 	  Select the kernel version to get headers from.
 
@@ -13,9 +13,11 @@ choice
 	  If you use Buildroot to build a kernel, then you can use
 	  the sources from that kernel as source for the headers.
 
-	  If you choose a custom version of the kernel headers, or
-	  choose to use the same sources as the kernel, you'll have to
-	  select (below) the series of that kernel, so that Buildroot
+	  If you choose to use the same sources as the kernel, Buildroot
+	  derives the series of the headers from the version of that
+	  kernel's source. If you choose a custom version of the kernel
+	  headers, or the kernel's version is not known yet, you'll have
+	  to select (below) the series of that kernel, so that Buildroot
 	  can show or hide packages that have strong requirements on the
 	  kernel headers.
 
@@ -23,12 +25,6 @@ config BR2_KERNEL_HEADERS_AS_KERNEL
 	bool "Same as kernel being built"
 	depends on BR2_LINUX_KERNEL
 	select BR2_KERNEL_HEADERS_LATEST if BR2_LINUX_KERNEL_LATEST_VERSION
-
-config BR2_KERNEL_HEADERS_5_4
-	bool "Linux 5.4.x kernel headers"
-	# Support was introduced in Linux 5.19
-	depends on !BR2_loongarch64
-	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_5_4
 
 config BR2_KERNEL_HEADERS_5_10
 	bool "Linux 5.10.x kernel headers"
@@ -54,9 +50,13 @@ config BR2_KERNEL_HEADERS_6_12
 	bool "Linux 6.12.x kernel headers"
 	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_12
 
-config BR2_KERNEL_HEADERS_6_17
-	bool "Linux 6.17.x kernel headers"
-	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_17
+config BR2_KERNEL_HEADERS_6_18
+	bool "Linux 6.18.x kernel headers"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_18
+
+config BR2_KERNEL_HEADERS_7_3
+	bool "Linux 7.3.x kernel headers"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_7_3
 	select BR2_KERNEL_HEADERS_LATEST
 
 config BR2_KERNEL_HEADERS_VERSION
@@ -117,12 +117,21 @@ config BR2_KERNEL_HEADERS_CUSTOM_REPO_VERSION
 
 endif
 
+# Selects the series of BR2_LINUX_KERNEL_SOURCE_VERSION when the headers come
+# from the kernel. Generated from the BR2_TOOLCHAIN_HEADERS_AT_LEAST_X_Y
+# symbols by support/scripts/kernel-headers-series.
+source "$BR2_BASE_DIR/.br2-kernel-headers-series.in"
+
+config BR2_KERNEL_HEADERS_SOURCE_VERSION_KNOWN
+	bool
+	default y if BR2_LINUX_KERNEL_SOURCE_VERSION >= "0" && \
+		BR2_LINUX_KERNEL_SOURCE_VERSION < ":"
+
 choice
 	bool "Custom kernel headers series"
 	default BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_REALLY_OLD
-	depends on !BR2_LINUX_KERNEL_LATEST_VERSION || !BR2_KERNEL_HEADERS_AS_KERNEL
-	depends on !BR2_LINUX_KERNEL_LATEST_CIP_VERSION || !BR2_KERNEL_HEADERS_AS_KERNEL
-	depends on !BR2_LINUX_KERNEL_LATEST_CIP_RT_VERSION || !BR2_KERNEL_HEADERS_AS_KERNEL
+	depends on !BR2_KERNEL_HEADERS_AS_KERNEL || \
+		   !BR2_KERNEL_HEADERS_SOURCE_VERSION_KNOWN
 	depends on BR2_KERNEL_HEADERS_VERSION || BR2_KERNEL_HEADERS_AS_KERNEL || \
 		   BR2_KERNEL_HEADERS_CUSTOM_TARBALL || BR2_KERNEL_HEADERS_CUSTOM_GIT
 	help
@@ -135,8 +144,32 @@ choice
 	  If your kernel headers are more recent than the latest version
 	  in the choice, then select the latest version.
 
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_7_3
+	bool "7.3.x or later"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_7_3
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_7_2
+	bool "7.2.x"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_7_2
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_7_1
+	bool "7.1.x"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_7_1
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_7_0
+	bool "7.0.x"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_7_0
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_19
+	bool "6.19.x"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_19
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_18
+	bool "6.18.x"
+	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_18
+
 config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_17
-	bool "6.17.x or later"
+	bool "6.17.x"
 	select BR2_TOOLCHAIN_HEADERS_AT_LEAST_6_17
 
 config BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_16
@@ -458,14 +491,24 @@ endchoice
 
 config BR2_DEFAULT_KERNEL_HEADERS
 	string
-	default "5.4.301"	if BR2_KERNEL_HEADERS_5_4
-	default "5.10.246"	if BR2_KERNEL_HEADERS_5_10
-	default "5.15.196"	if BR2_KERNEL_HEADERS_5_15
-	default "6.1.158"	if BR2_KERNEL_HEADERS_6_1
-	default "6.6.116"	if BR2_KERNEL_HEADERS_6_6
-	default "6.12.57"	if BR2_KERNEL_HEADERS_6_12
-	default "6.17.7"	if BR2_KERNEL_HEADERS_6_17
+	default "5.10.275"	if BR2_KERNEL_HEADERS_5_10
+	default "5.15.226"	if BR2_KERNEL_HEADERS_5_15
+	default "6.1.193"	if BR2_KERNEL_HEADERS_6_1
+	default "6.6.163"	if BR2_KERNEL_HEADERS_6_6
+	default "6.12.119"	if BR2_KERNEL_HEADERS_6_12
+	default "6.18.65"	if BR2_KERNEL_HEADERS_6_18
+	default "7.3.6"		if BR2_KERNEL_HEADERS_7_3
 	default BR2_DEFAULT_KERNEL_VERSION if BR2_KERNEL_HEADERS_VERSION
 	default "custom"	if BR2_KERNEL_HEADERS_CUSTOM_TARBALL
 	default BR2_KERNEL_HEADERS_CUSTOM_REPO_VERSION \
 		if BR2_KERNEL_HEADERS_CUSTOM_GIT
+
+config BR2_PACKAGE_HOST_LINUX_HEADERS_LICENSE_FILES
+	string "Kernel headers license files" if BR2_KERNEL_HEADERS_VERSION || \
+		BR2_KERNEL_HEADERS_CUSTOM_TARBALL || \
+		BR2_KERNEL_HEADERS_CUSTOM_GIT
+	default BR2_LINUX_KERNEL_LICENSE_FILES if BR2_KERNEL_HEADERS_AS_KERNEL
+	default "COPYING LICENSES/preferred/GPL-2.0 LICENSES/exceptions/Linux-syscall-note"
+	help
+	  A space-separated list of license files related to the Linux
+	  kernel headers.

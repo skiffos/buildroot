@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Christian Stewart <christian@aperture.us>
+Date: Tue, 1 Dec 2026 19:13:57 -0800
+Subject: [PATCH] ioctl_cfg80211: skip the channel switch notify for an
+ unconnected station
+
+The client join path reports its channel to cfg80211 before cfg80211
+has connected the station. The station has no BSS to update, and
+cfg80211_ch_switch_notify warns on every join. Skip the notify for a
+station or P2P client without a current BSS.
+
+Signed-off-by: Christian Stewart <christian@aperture.us>
+Upstream: not submitted, the driver is unmaintained out of tree
+---
+ os_dep/linux/ioctl_cfg80211.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/os_dep/linux/ioctl_cfg80211.c b/os_dep/linux/ioctl_cfg80211.c
+index a99e8e0..deb803a 100644
+--- a/os_dep/linux/ioctl_cfg80211.c
++++ b/os_dep/linux/ioctl_cfg80211.c
+@@ -420,6 +420,26 @@ static bool rtw_cfg80211_allow_ch_switch_notify(_adapter *adapter)
+ #endif
+ 		)
+ 		return 0;
++#endif
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
++	{
++		struct wireless_dev *wdev = adapter->rtw_wdev;
++
++		/*
++		 * The join path reports its channel before cfg80211 has
++		 * connected the station, which has no BSS to update yet and
++		 * which cfg80211 warns about.
++		 */
++		if ((wdev->iftype == NL80211_IFTYPE_STATION
++			|| wdev->iftype == NL80211_IFTYPE_P2P_CLIENT)
++#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 0, 0))
++			&& !wdev->links[0].client.current_bss
++#else
++			&& !wdev->current_bss
++#endif
++			)
++			return 0;
++	}
+ #endif
+ 	return 1;
+ }
+-- 
+2.56.1
+
